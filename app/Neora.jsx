@@ -46,6 +46,7 @@ import {
 import { Hero, Sky, Nebula, SearchBox } from "./Cosmos";
 import { Orbit, X, Cloud, RefreshCw, CloudCheck } from "lucide-react";
 import { DataView } from "./workspace";
+import { dataView, writeView } from "./shared";
 import {
   api,
   download,
@@ -354,6 +355,11 @@ export default function Neora() {
     timer.current = setTimeout(() => setToast(""), 3600);
   }
   useEffect(() => {
+    if (dataView()) setSection("data");
+    const showView = () => {
+      if (dataView()) setSection("data");
+    };
+    window.addEventListener("hashchange", showView);
     api()
       .then(setStore)
       .catch((e) => setFail(e.message));
@@ -370,7 +376,10 @@ export default function Neora() {
       if (e.key === "Escape") setDrawer(false);
     };
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("hashchange", showView);
+    };
   }, []);
   const library = useMemo(
     () =>
@@ -414,6 +423,10 @@ export default function Neora() {
   };
   const title = nav.find((x) => x[0] === section)?.[1] || section;
   function go(to, id = "") {
+    if (to === "data" && section === to && source === id) {
+      window.scrollTo(0, 0);
+      return;
+    }
     if (
       window.atlasDirty &&
       !window.confirm(
@@ -422,6 +435,8 @@ export default function Neora() {
     )
       return;
     window.atlasDirty = false;
+    if (to !== "data" && dataView()) writeView("");
+    if (to === "data") writeView("copies");
     setSource(id);
     setSection(to);
     setFilterBy("Tout");

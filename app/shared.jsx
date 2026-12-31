@@ -10,6 +10,21 @@ export const types = {
   sti3d: { img: "sti3d", mode: "sti", desc: "Atelier et impressions" },
 };
 export const src = (s) => types[s.id]?.mode || "generic";
+export const views = {
+  copies: "#copies",
+  chart: "#comparer",
+  history: "#historique",
+  quality: "#anomalies",
+};
+export const dataView = () =>
+  typeof window !== "undefined" &&
+  Object.keys(views).find((k) => views[k] === window.location.hash);
+export function writeView(view) {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  url.hash = views[view] || "";
+  window.history.replaceState(window.history.state, "", url);
+}
 export const clean = (v) =>
   String(v)
     .toLowerCase()
@@ -24,10 +39,11 @@ export const dateFR = (d, long = false) =>
   });
 export const number = (n) => n.toLocaleString("fr-FR");
 export const sum = (counts) => Object.values(counts).reduce((a, b) => a + b, 0);
-export async function api(search = "", body) {
+export async function api(search = "", body, signal) {
   const res = await fetch("/api/atlas" + search, {
     method: body ? "POST" : "GET",
     cache: "no-store",
+    signal,
     headers: body ? { "Content-Type": "application/json", "X-Atlas": "1" } : {},
     body: body ? JSON.stringify(body) : undefined,
   });

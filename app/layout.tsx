@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./orbit.css";
+import "./insights.css";
 export const metadata: Metadata = {
   title: "Néora · Mes sites et données",
   description: "Annuaire personnel et gestion de données.",

@@ -29,13 +29,32 @@ La route réservée au propriétaire contrôle l’identité fournie par l’hé
 
 À chaque contrôle réussi, Néora actualise l’heure de vérification. La comparaison de contenu ignore la date d’export et l’ordre des clés. Seuls les changements créent une nouvelle version. Une synchronisation incomplète ne supprime pas la dernière version. La limite est de 12 Mio par copie et 60 000 lignes par source. Les changements manuels restent indépendants. Les tableaux peuvent contenir des données de santé.
 
+## Néora V2 · Mes données
+
+Quatre vues restent disponibles dans le même espace privé. Les liens directs utilisent un fragment générique. Aucun filtre, identifiant de copie ou contenu de tableau ne figure dans ce fragment.
+
+- **Copies** (`#copies`) conserve l’import, l’édition, le téléchargement et la passerelle. Un aperçu en cours reste disponible pendant la consultation des autres vues. Il faut l’enregistrer pour le comparer.
+- **Comparer** (`#comparer`) aligne BodyOS, Folio et STI3D sur le même calendrier. Le curseur répond au clavier, au toucher et à la souris. Un tableau donne toutes les valeurs. Chaque série possède sa propre échelle. Sous « Choisir les séries », sélectionner la copie, le tableau et le champ de date. Par défaut, la version de la dernière synchronisation est prioritaire. À défaut, la copie enregistrée la plus récente est proposée.
+- **Historique** (`#historique`) filtre les copies par source et par date d’enregistrement. Comparer les deux dernières versions ou choisir une paire plus ancienne. Filtrer les ajouts, modifications et retraits par tableau, par champ ou par valeur. Ouvrir une ligne pour examiner son état avant et après. Les clés explicites uniques et de même type servent au rapprochement. En cas d’ambiguïté, seules les occurrences exactement identiques se compensent. Les autres apparaissent comme retraits et ajouts. Un simple changement d’ordre des lignes ou des clés ne crée pas de différence.
+- **Anomalies** (`#anomalies`) distingue les échecs de lecture, la première synchronisation manquante, une dernière vérification vieille d’au moins une heure, les dates absentes ou invalides, les répétitions de contenu ou de clés et les variations du nombre de lignes. La fraîcheur se base sur la dernière vérification réussie de la passerelle. Les autres contrôles portent sur les versions sélectionnées, y compris les anciennes. Chaque signal explique sa règle. Aucune correction automatique.
+
+### Lecture des graphiques
+
+Les dates civiles ISO et jour/mois/année restent celles du fichier. Les horodatages avec fuseau et les temps Unix en secondes ou millisecondes sont ramenés au jour civil à Paris. Les données sans date reconnue sont écartées du graphique. Les intervalles vides restent sans valeur. Les tranches sont contiguës, commencent au début de la période et incluent les dates de début et de fin. La dernière peut être plus courte. Le calcul porte sur les lignes enregistrées, répétitions comprises. La somme et la moyenne ignorent les mesures absentes ou non numériques et conservent les zéros.
+
+Folio décrit un inventaire de projets par date de premier ou dernier échange lorsqu’elle existe. Les durées cumulées ne sont pas réparties entre les jours. Dans STI3D, Impressions et Journal sont deux séries distinctes. Les entrées en cours ou annulées sont des lignes, sans présumer du résultat d’une fabrication. Les unités suivent les champs de la source. Une évolution simultanée ne démontre aucun lien de causalité.
+
+Pour les écarts de volume, le contrôle utilise la première colonne temporelle reconnue de chaque tableau et au moins huit journées renseignées. Il calcule les quartiles par interpolation linéaire et signale les effectifs hors de l’intervalle [Q1 − 1,5 × (Q3 − Q1), Q3 + 1,5 × (Q3 − Q1)]. Les jours non renseignés sont ignorés. Les mesures de santé n’interviennent pas dans cette règle. Ce contrôle ne produit aucune interprétation médicale.
+
+Les comparaisons sont calculées dans la mémoire de l’onglet à partir des copies déjà enregistrées. Aucun nouveau service, envoi tiers, changement de schéma D1, droit de navigation ou accès aux sites sources n’est nécessaire. Les deux migrations existantes restent suffisantes.
+
 ## Développement
 
 Node.js 24, Vinext, React, TypeScript, Cloudflare Workers, D1 et R2. Utiliser un hébergement privé qui authentifie le propriétaire et remplace les en-têtes d’identité à l’entrée. Renseigner ATLAS_OWNER dans les secrets du serveur, et FOLIO_READ seulement avec une origine Folio de confiance. Ne jamais exposer ces valeurs au navigateur. Les préférences et index de versions sont dans D1. Les tableaux vont dans R2 avec des identifiants aléatoires sous un préfixe propre au compte.
 
 ```sh
 npm ci
-node --test app/formats.test.mjs
+node --test app/formats.test.mjs app/difference.test.mjs app/trends.test.mjs
 npm run build
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_faulty_satana.sql
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_purple_piledriver.sql

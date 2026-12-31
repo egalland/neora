@@ -1,5 +1,7 @@
 "use client";
 import { SyncStrip } from "./Cosmos";
+import { InsightTabs, Insights } from "./Insights";
+import { Chronology } from "./Chronology";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   RefreshCw,
@@ -16,6 +18,8 @@ import {
   Check,
 } from "lucide-react";
 import {
+  dataView,
+  writeView,
   api,
   download,
   clean,
@@ -234,6 +238,28 @@ export function DataView({
     [selected, setSelected] = useState(""),
     [connected, setConnected] = useState(false);
   const picker = useRef();
+  const [panel, changePanel] = useState(() => dataView() || "copies");
+  function setPanel(view) {
+    writeView(view);
+    changePanel(view);
+  }
+  useEffect(() => {
+    const onHash = () => {
+      const v = dataView();
+      if (v) changePanel(v);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  function consult(v) {
+    if (!allowLeave()) return;
+    run("Chargement…", async () => {
+      const tables = normalize(await api("?id=" + encodeURIComponent(v.id)));
+      setId(v.site);
+      show(tables, v.label, v.id);
+      setPanel("copies");
+    });
+  }
   const site = library.find((s) => s.id === id) || library[0],
     source = src(site);
   const history = versions.filter((v) => v.site === site.id);
@@ -370,16 +396,7 @@ export function DataView({
       tell("Nouvelle version enregistrée");
     });
   }
-  const load = (v) => {
-    if (!allowLeave()) return;
-    run("Chargement…", async () =>
-      show(
-        normalize(await api("?id=" + encodeURIComponent(v.id))),
-        v.label,
-        v.id,
-      ),
-    );
-  };
+  const load = consult;
   const remove = (v) => {
     if (v.id === selected && !allowLeave()) return;
     if (
@@ -431,16 +448,25 @@ export function DataView({
   const isMain = Object.hasOwn(types, site.id);
   return (
     <>
-      <div className="heading dataHeading">
-        <div>
-          <h1>Mes données</h1>
-          <p>
-            Les changements des sites arrivent dans Néora. Tes modifications
-            restent sur tes copies.
-          </p>
-        </div>
-      </div>
-      <fieldset disabled={!!loading} className="workspace">
+      <InsightTabs {...{ panel, setPanel, loading, dirty }} />
+      {panel !== "copies" && loading && <p role="status">{loading}</p>}
+      {panel !== "copies" && err && <p role="alert">{err}</p>}
+      {panel === "history" && (
+        <Chronology
+          {...{ versions, library, consult, loading }}
+          initial={site.id}
+        />
+      )}
+      {(panel === "chart" || panel === "quality") && (
+        <Insights
+          {...{ panel, versions, sync, connection, refresh, running }}
+        />
+      )}
+      <fieldset
+        hidden={panel !== "copies"}
+        disabled={!!loading}
+        className="workspace"
+      >
         <div className="sourceBar">
           <div>
             {Object.keys(types).map((key) => {
