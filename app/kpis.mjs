@@ -54,8 +54,80 @@ const dated = (rows, get, now) =>
     .map((r) => ({ ...r, day: dayOf(get(r)) }))
     .filter((r) => r.day && r.day <= now);
 
+// Bornes du format d’import de la montre. Un champ absent reste absent.
+function bpm(value) {
+  const n = count(value);
+  return n > 0 && n <= 300 ? n : null;
+}
+function reading(value) {
+  const n = valid(value);
+  return n > 0 && n <= 100 ? n : null;
+}
+const summaries = {
+  Moyenne: average,
+  Total: sum,
+  Minimum: (ns) => ns.reduce((a, b) => Math.min(a, b)),
+  Maximum: (ns) => ns.reduce((a, b) => Math.max(a, b)),
+};
+function watchDetails(days, sessions) {
+  const rows = [];
+  function add(data, label, get, unit, grouping = "Moyenne", divisor = 1) {
+    const subject =
+      (data === days ? "jour" : "séance") + (data.length > 1 ? "s" : "");
+    const entry = measured(
+      label,
+      data,
+      get,
+      unit,
+      subject,
+      summaries[grouping],
+    );
+    if (entry.value == null) return;
+    entry.value /= divisor;
+    entry.note = grouping + " · " + entry.note;
+    rows.push(entry);
+  }
+  add(days, "Distance", (r) => valid(r.distanceMeters), "km", "Total", 1000);
+  add(
+    days,
+    "Calories actives",
+    (r) => valid(r.activeCalories),
+    "kcal",
+    "Total",
+  );
+  for (const [field, label] of [
+    ["light", "Sommeil léger"],
+    ["deep", "Sommeil profond"],
+    ["rem", "Sommeil paradoxal"],
+    ["awake", "Éveil"],
+  ]) {
+    add(days, label, (r) => valid(r.sleepStages?.[field]), "min");
+  }
+  add(days, "Pouls moyen par jour", (r) => bpm(r.averageBpm), "bpm");
+  add(days, "Pouls minimal", (r) => bpm(r.minBpm), "bpm", "Minimum");
+  add(days, "Pouls maximal", (r) => bpm(r.maxBpm), "bpm", "Maximum");
+  add(days, "Pouls au repos", (r) => bpm(r.restingBpm), "bpm");
+  add(days, "SpO₂", (r) => reading(r.oxygenPercent), "%");
+  add(
+    days,
+    "Fréquence respiratoire",
+    (r) => reading(r.respiratoryRate),
+    "resp./min",
+  );
+  add(sessions, "Pouls moyen en séance", (r) => bpm(r.averageBpm), "bpm");
+  add(
+    sessions,
+    "Pouls maximal en séance",
+    (r) => bpm(r.maxBpm),
+    "bpm",
+    "Maximum",
+  );
+  return rows;
+}
+
 function body(t, range) {
   const days = new Map();
+  const watchDays = [];
   let repeated = 0;
   for (const [name, dayKey] of [
     ["Journal", "logDate"],
@@ -75,7 +147,10 @@ function body(t, range) {
       if (dayKey === "logDate") {
         d.sleep = valid(r.sleepHours) == null ? null : valid(r.sleepHours) * 60;
         d.water = valid(r.waterMl);
-      } else d.sleep ??= valid(r.sleepMinutes);
+      } else {
+        d.sleep ??= valid(r.sleepMinutes);
+        watchDays.push(r);
+      }
       days.set(day, d);
     }
   }
@@ -136,9 +211,10 @@ function body(t, range) {
         "kg",
         "séances terminées",
       ),
+      ...watchDetails(watchDays, watch),
     ],
     method:
-      "Le journal est prioritaire. La montre complète les pas et le sommeil manquants. Seuls les jours avec une mesure comptent dans chaque moyenne. Les séances de montre et de musculation restent séparées.",
+      "Le journal est prioritaire pour les pas et la durée du sommeil. Chaque moyenne de la montre compte une fois chaque jour ou séance avec un relevé de cette mesure. Les séances de montre et de musculation restent séparées.",
     skipped: repeated,
   };
 }
