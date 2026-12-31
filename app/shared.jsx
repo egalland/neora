@@ -11,6 +11,7 @@ export const types = {
 };
 export const src = (s) => types[s.id]?.mode || "generic";
 export const views = {
+  kpis: "#indicateurs",
   copies: "#copies",
   chart: "#comparer",
   history: "#historique",

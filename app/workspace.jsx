@@ -82,7 +82,7 @@ function RowForm({ item, onSave, onClose, onRemove }) {
       normalize([data]);
       setErr("");
       return data;
-    } catch (e) {
+    } catch {
       setErr("Vérifie les champs et le format JSON.");
       return null;
     }
@@ -267,7 +267,7 @@ export function DataView({
     () => library.slice().sort((a, b) => a.name.localeCompare(b.name, "fr")),
     [library],
   );
-  const rows = tables?.[tab] || [];
+  const rows = useMemo(() => tables?.[tab] || [], [tables, tab]);
   const count = tables
     ? Object.values(tables).reduce((a, r) => a + r.length, 0)
     : 0;
@@ -457,7 +457,7 @@ export function DataView({
           initial={site.id}
         />
       )}
-      {(panel === "chart" || panel === "quality") && (
+      {(panel === "chart" || panel === "quality" || panel === "kpis") && (
         <Insights
           {...{ panel, versions, sync, connection, refresh, running }}
         />

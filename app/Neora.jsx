@@ -1,16 +1,20 @@
 "use client";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   LayoutGrid,
   Layers3,
   Database,
   Star,
-  Search,
   Plus,
   LockKeyhole,
   Globe2,
   Ellipsis,
-  Menu,
   Archive,
   Download,
   FileText,
@@ -28,7 +32,6 @@ import {
   BarChart3,
   BriefcaseBusiness,
   ChevronDown,
-  ChevronRight,
   PanelsTopLeft,
   FolderOpen,
   AppWindow,
@@ -44,21 +47,10 @@ import {
   MessagesSquare,
 } from "lucide-react";
 import { Hero, Sky, Nebula, SearchBox } from "./Cosmos";
-import { Orbit, X, Cloud, RefreshCw, CloudCheck } from "lucide-react";
+import { Orbit, Cloud, RefreshCw, CloudCheck } from "lucide-react";
 import { DataView } from "./workspace";
 import { dataView, writeView } from "./shared";
-import {
-  api,
-  download,
-  clean,
-  dateFR,
-  number,
-  sum,
-  src,
-  types,
-  Modal,
-  Picker,
-} from "./shared";
+import { api, download, clean, dateFR, Modal, Picker } from "./shared";
 const nav = [
   ["home", "Accueil", Orbit],
   ["sites", "Sites", PanelsTopLeft],
@@ -261,7 +253,7 @@ function SiteForm({ site, onSave, onHide, onClose, onData, toast }) {
 export default function Neora() {
   const [store, setStore] = useState(null),
     [fail, setFail] = useState(""),
-    [section, setSection] = useState("home"),
+    [section, setSection] = useState(() => (dataView() ? "data" : "home")),
     [term, setTerm] = useState(""),
     [access, setAccess] = useState("Tous"),
     [sort, setSort] = useState("Défaut"),
@@ -277,8 +269,16 @@ export default function Neora() {
   const [connection, setConnection] = useState(null),
     [running, setRunning] = useState(false),
     [filterBy, setFilterBy] = useState("Tout");
+  const [checkedAt, setCheckedAt] = useState(Date.now);
   const awaiting = useRef(false);
-  async function pull() {
+  const timer = useRef(),
+    inp = useRef();
+  const tell = useCallback((message) => {
+    setToast(message);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setToast(""), 3600);
+  }, []);
+  const pull = useCallback(async () => {
     try {
       const next = await api();
       setStore((prev) =>
@@ -286,8 +286,10 @@ export default function Neora() {
       );
     } catch {
       tell("Actualisation impossible. Vérifie ta connexion.");
+    } finally {
+      setCheckedAt(Date.now());
     }
-  }
+  }, [tell]);
   function refresh() {
     if (connection?.version === 2 && !connection.paused) {
       if (awaiting.current) return;
@@ -308,7 +310,6 @@ export default function Neora() {
     }
   }
   useEffect(() => {
-    let present = true;
     const ping = () => {
       if (!document.hidden && !awaiting.current) {
         window.postMessage({ type: "atlas:ping" }, location.origin);
@@ -341,21 +342,13 @@ export default function Neora() {
     document.addEventListener("visibilitychange", ping);
     const tick = setInterval(ping, 45000);
     return () => {
-      present = false;
+      clearTimeout(timer.current);
       window.removeEventListener("message", recv);
       clearInterval(tick);
       document.removeEventListener("visibilitychange", ping);
     };
-  }, []);
-  const timer = useRef(),
-    inp = useRef();
-  function tell(message) {
-    setToast(message);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setToast(""), 3600);
-  }
+  }, [pull, tell]);
   useEffect(() => {
-    if (dataView()) setSection("data");
     const showView = () => {
       if (dataView()) setSection("data");
     };
@@ -397,7 +390,7 @@ export default function Neora() {
   if (fail)
     return (
       <main className="landing">
-        <img src="/favicon.svg" width="48" />
+        <img src="/favicon.svg" width="48" alt="" />
         <h2>Néora</h2>
         <p>{fail}</p>
         <button className="primary" onClick={() => location.reload()}>
@@ -408,7 +401,7 @@ export default function Neora() {
   if (!store)
     return (
       <main className="landing">
-        <img src="/favicon.svg" width="48" />
+        <img src="/favicon.svg" width="48" alt="" />
         <p>Ouverture de l’annuaire…</p>
       </main>
     );
@@ -436,7 +429,7 @@ export default function Neora() {
       return;
     window.atlasDirty = false;
     if (to !== "data" && dataView()) writeView("");
-    if (to === "data") writeView("copies");
+    if (to === "data") writeView(id ? "copies" : "kpis");
     setSource(id);
     setSection(to);
     setFilterBy("Tout");
@@ -534,7 +527,7 @@ export default function Neora() {
     main && !term && !expand && access === "Tous" && filtered.length > 12;
   const quick = main;
   const sync = store.sync || [];
-  const fresh = sync.filter((s) => Date.now() - s.checked < 3600000).length;
+  const fresh = sync.filter((s) => checkedAt - s.checked < 3600000).length;
   const skyProps = {
     library: live,
     inp,

@@ -2,6 +2,7 @@
 import React, { useMemo, useState } from "react";
 import {
   Activity,
+  ChartColumn,
   Box,
   Layers3,
   Database,
@@ -32,7 +33,9 @@ import {
   nice,
 } from "./trends.mjs";
 import { inspectCopy, checkSync, issueNames } from "./signals.mjs";
+import { Indicators } from "./Indicators";
 const tabs = [
+  ["kpis", "Indicateurs", ChartColumn, "Les chiffres clés de tes trois sites."],
   [
     "copies",
     "Copies",
@@ -112,18 +115,33 @@ export function InsightTabs({ panel, setPanel, dirty, loading }) {
     </>
   );
 }
-function useSeries(source, versions, sync, selected) {
+function useSeries(source, versions, sync, selected, panel) {
   const related = versions.filter((v) => v.site === source.id);
   const state = sync.find((s) => s.site === source.id);
   const latest = related.find((v) => v.id === state?.snapshot) || related[0];
   const version = related.find((v) => v.id === selected?.version) || latest;
   const data = useCopy(version?.id);
   const specs = useMemo(
-    () => inspectTables(data.tables, source.mode),
-    [data.tables, source.mode],
+    () => (panel === "kpis" ? [] : inspectTables(data.tables, source.mode)),
+    [data.tables, source.mode, panel],
   );
   const series = useMemo(() => seriesFor(specs, selected), [specs, selected]);
-  return { ...source, related, state, latest, version, data, specs, series };
+  const issues = useMemo(
+    () =>
+      panel === "quality" && data.tables ? inspectCopy(specs, source.mode) : [],
+    [panel, data.tables, specs, source.mode],
+  );
+  return {
+    ...source,
+    related,
+    state,
+    latest,
+    version,
+    data,
+    specs,
+    series,
+    issues,
+  };
 }
 function sourceName(item) {
   return (
@@ -262,7 +280,7 @@ function Chooser({ item, adjust, options, quality }) {
     </section>
   );
 }
-function Track({ item, selected, groups, setCursor }) {
+function Track({ item, selected, setCursor }) {
   const { cells, value, seen, skipped } = item.stats;
   const count = cells.length,
     step = 900 / count,
@@ -400,7 +418,10 @@ function Comparison({ items }) {
     [cursor, set] = useState(null);
   const allSeries = items.map((x) => x.series);
   const range = periodFor(allSeries, preset, manual.from, manual.to);
-  const groups = useMemo(() => buckets(range), [range.from, range.to]);
+  const groups = useMemo(
+    () => buckets({ from: range.from, to: range.to }),
+    [range.from, range.to],
+  );
   const enriched = useMemo(
     () => items.map((i) => ({ ...i, stats: aggregate(i.series, groups) })),
     [items, groups],
@@ -506,10 +527,7 @@ function Comparison({ items }) {
             </div>
           </div>
           {enriched.map((item) => (
-            <Track
-              key={item.id}
-              {...{ item, selected, groups, setCursor: locate }}
-            />
+            <Track key={item.id} {...{ item, selected, setCursor: locate }} />
           ))}
           <div className="ixSeek">
             <small>{displayDate(range.from)}</small>
@@ -624,11 +642,7 @@ function Quality({ items, connection, refresh, running }) {
   const [site, select] = useState(""),
     [kind, filter] = useState(""),
     [limit, more] = useState(12);
-  const scans = useMemo(
-    () => items.map((i) => inspectCopy(i.specs, i.mode)),
-    [items[0].specs, items[1].specs, items[2].specs],
-  );
-  const issues = items.flatMap((i, index) => {
+  const issues = items.flatMap((i) => {
     const failures = checkSync(i.state, connection?.last?.[i.mode]);
     if (i.data.error)
       failures.push({
@@ -637,7 +651,7 @@ function Quality({ items, connection, refresh, running }) {
         reason:
           "Impossible d’analyser cette version. Réessaie ou sélectionne une autre copie.",
       });
-    return [...failures, ...(i.data.tables ? scans[index] : [])].map((a) => ({
+    return [...failures, ...i.issues].map((a) => ({
       ...a,
       item: i,
     }));
@@ -783,9 +797,9 @@ export function Insights({
 }) {
   const [choices, update] = useState({});
   const items = [
-    useSeries(sources[0], versions, sync, choices.body),
-    useSeries(sources[1], versions, sync, choices.folio),
-    useSeries(sources[2], versions, sync, choices.sti),
+    useSeries(sources[0], versions, sync, choices.body, panel),
+    useSeries(sources[1], versions, sync, choices.folio, panel),
+    useSeries(sources[2], versions, sync, choices.sti, panel),
   ];
   const stale = items.filter(
     (i) => checkSync(i.state, connection?.last?.[i.mode]).length,
@@ -794,13 +808,14 @@ export function Insights({
     (i) => i.version && i.version.id !== i.state?.snapshot,
   );
   const quality = panel === "quality";
+  const kpis = panel === "kpis";
   return (
     <section className="ixWrap">
       <details className="ixSettings ixDetails">
         <summary>
           <SlidersHorizontal />
           <span>
-            {quality ? "Copies analysées" : "Choisir les séries"}
+            {quality || kpis ? "Copies analysées" : "Choisir les séries"}
             <small>
               {changed.length
                 ? "Version choisie ou import manuel · " +
@@ -821,7 +836,7 @@ export function Insights({
               adjust={(opt) =>
                 update((prev) => ({ ...prev, [item.mode]: opt }))
               }
-              quality={quality}
+              quality={quality || kpis}
             />
           ))}
         </div>
@@ -837,7 +852,9 @@ export function Insights({
           Seules les copies disponibles sont affichées.
         </p>
       )}
-      {quality ? (
+      {kpis ? (
+        <Indicators {...{ items, connection, refresh, running }} />
+      ) : quality ? (
         <Quality {...{ items, connection, refresh, running }} />
       ) : (
         <Comparison items={items} />

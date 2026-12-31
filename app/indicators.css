@@ -1,0 +1,448 @@
+/* Les trois satellites utilisent les mêmes teintes que les courbes. */
+.insightHead .dataNav button {
+  justify-content: center;
+  height: auto;
+}
+.kpBar,
+.kpSource h2,
+.kpStamp,
+.kpBig,
+.kpMetrics div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kpBar {
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.kpBar .bordered {
+  margin-left: auto;
+  min-height: 44px;
+}
+.kpBar .bordered svg {
+  width: 17px;
+}
+.kpSources {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.35vw, 22px);
+  align-items: start;
+}
+.kpSource {
+  --wash: color-mix(in srgb, var(--tone) 17%, transparent);
+  --edge: color-mix(in srgb, var(--tone) 27%, transparent);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 27px;
+  border: 1px solid var(--edge);
+  padding: clamp(18px, 1.8vw, 32px) clamp(17px, 1.65vw, 30px) 7px;
+  background:
+    radial-gradient(ellipse at 95% 0%, var(--wash), transparent 40%),
+    linear-gradient(145deg, #191b31d9, #0e0e1bee 68%);
+  box-shadow:
+    inset 0 1px #ffffff0f,
+    0 22px 52px #0001;
+  transition:
+    border-color 0.4s,
+    box-shadow 0.45s;
+  animation: appear 0.38s both;
+}
+.kpSource:nth-child(2) {
+  animation-delay: 0.06s;
+}
+.kpSource:nth-child(3) {
+  animation-delay: 0.12s;
+}
+.kpSource:hover,
+.kpSource:focus-within {
+  border-color: color-mix(in srgb, var(--tone) 56%, transparent);
+  box-shadow:
+    0 12px 36px #0002,
+    inset 0 1px #ffffff0d;
+}
+.kpSource h2 {
+  gap: 9px;
+  font-size: 1.55rem;
+  font-weight: 650;
+}
+.kpSource h2 svg {
+  color: var(--tone);
+  width: 22px;
+}
+.kpMoon {
+  position: absolute;
+  z-index: -1;
+  right: 4%;
+  top: 18px;
+  width: clamp(58px, 5.7vw, 100px);
+  aspect-ratio: 1;
+  background: var(--icon) center / contain no-repeat;
+  animation: kpFloat 9s ease-in-out infinite;
+  filter: drop-shadow(0 0 14px var(--wash));
+}
+.kpMoon::before,
+.kpMoon::after {
+  content: "";
+  position: absolute;
+  inset: 30% -48%;
+  border-radius: 50%;
+  border: 1px solid var(--edge);
+  transform: rotate(-25deg);
+  mask-image: linear-gradient(
+    88deg,
+    black,
+    transparent 35%,
+    transparent 65%,
+    black
+  );
+}
+.kpMoon::after {
+  inset: 15% -100%;
+  opacity: 0.55;
+}
+.kpSource:nth-child(2) .kpMoon {
+  animation-delay: -4s;
+}
+.kpSource:nth-child(3) .kpMoon {
+  animation-delay: -2s;
+}
+.kpSource .kpStamp {
+  margin-top: 7px;
+  gap: 6px;
+  color: #c0c3da;
+  font-size: 0.81rem;
+}
+.kpStamp svg {
+  width: 14px;
+  height: 14px;
+}
+.kpSource .attention,
+.kpSource .kpWarning {
+  color: #ffd59e;
+}
+.kpWarning {
+  margin-top: 9px;
+}
+.kpFocus {
+  margin-top: 26px;
+  animation: appear 0.32s both;
+}
+.kpFocus h3 {
+  color: #dbdff6;
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+}
+.kpBig {
+  justify-content: space-between;
+  margin: 6px 0 16px;
+}
+.kpBig strong {
+  font-size: clamp(2rem, 3.4vw, 3.65rem);
+  color: var(--tone);
+  letter-spacing: -0.065em;
+  font-weight: 530;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.kpBig small {
+  max-width: 115px;
+  text-align: right;
+  font-size: 0.831rem;
+  line-height: 1.35;
+}
+.kpPlot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(2px, 0.25vw, 6px);
+  height: 48px;
+  margin: 0 0 23px;
+}
+.kpPlot span {
+  flex: 1;
+  max-width: 36px;
+  border-radius: 4px 4px 1px 1px;
+  height: max(3px, var(--h));
+  background: linear-gradient(var(--tone), var(--edge));
+  transform-origin: bottom;
+  animation: kpGrow 0.48s ease-out calc(var(--i) * 9ms) both;
+}
+.kpPlot span.zero {
+  background: var(--tone);
+}
+.kpPlot span.gap {
+  background: #ffffff1a;
+}
+.kpPlot span:not(.gap):hover {
+  background: var(--tone);
+  box-shadow: 0 -1px 14px var(--edge);
+}
+.kpPlot small {
+  align-self: center;
+}
+.kpScope {
+  color: var(--tone);
+  font-size: 0.73rem;
+  letter-spacing: 0.115em;
+  text-transform: uppercase;
+  font-weight: 650;
+}
+.kpMetrics {
+  margin: 6px 0;
+}
+.kpMetrics div {
+  justify-content: space-between;
+  min-height: 57px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e3dcff14;
+}
+.kpMetrics dt {
+  font-size: 0.95rem;
+  color: #e4e6f4;
+}
+.kpMetrics small {
+  display: block;
+  color: #a9adc6;
+  font-size: 0.78rem;
+  margin-top: 3px;
+}
+.kpMetrics dd {
+  font-weight: 550;
+  font-size: 1.1rem;
+  letter-spacing: -0.025em;
+  margin: 0;
+  text-align: right;
+}
+.kpEmpty {
+  margin: 45px 0 60px;
+}
+.kpMore summary {
+  padding: 10px 0;
+  min-height: 50px;
+  color: #dddff1;
+}
+.kpMore .kpScope {
+  margin: 9px 0;
+}
+.kpMore p,
+.kpHint {
+  color: #b4b6d2;
+  line-height: 1.55;
+}
+.kpMore p {
+  margin: 14px 0;
+  font-size: 0.86rem;
+}
+.ixWrap .kpHint {
+  max-width: none;
+}
+.kpMore table {
+  width: 100%;
+  margin-bottom: 20px;
+  table-layout: auto;
+  min-width: 0;
+}
+.kpMore caption {
+  text-align: left;
+  color: var(--tone);
+  padding: 10px 0;
+}
+.kpMore :is(th, td) {
+  font-size: 0.845rem;
+  padding: 8px 0;
+  white-space: normal;
+  position: static;
+  color: var(--ink);
+  background: none;
+  width: auto;
+  height: auto;
+  font-weight: 400;
+  text-align: left;
+  overflow: visible;
+}
+.kpMore :is(th, td):last-child {
+  text-align: right;
+}
+@keyframes kpFloat {
+  50% {
+    transform: translateY(-5px) rotate(5deg);
+  }
+}
+@keyframes kpGrow {
+  from {
+    transform: scaleY(0.04);
+    opacity: 0.2;
+  }
+}
+@media (max-width: 1210px) {
+  .dataNav button {
+    padding-inline: 11px;
+  }
+  .kpBig small {
+    max-width: 90px;
+  }
+  .kpSource .kpStamp {
+    max-width: 82%;
+    font-size: 0.75rem;
+  }
+}
+@media (max-width: 1020px) and (min-width: 861px) {
+  .kpSource {
+    padding-inline: 13px;
+    border-radius: 20px;
+  }
+  .kpSource .kpStamp {
+    font-size: 0.75rem;
+  }
+  .kpStamp svg {
+    display: none;
+  }
+  .kpBig {
+    gap: 5px;
+  }
+  .kpBig small {
+    font-size: 0.75rem;
+    max-width: 86px;
+  }
+  .kpMetrics dt {
+    font-size: 0.87rem;
+  }
+  .kpMetrics dd {
+    font-size: 1rem;
+  }
+  .kpMoon {
+    width: 48px;
+    top: 10px;
+  }
+}
+@media (max-width: 860px) {
+  .kpSources {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .kpSource {
+    padding: 22px 22px 8px;
+  }
+  .kpBig strong {
+    font-size: 2.6rem;
+  }
+  .kpBig small {
+    max-width: 120px;
+  }
+  .kpSource .kpStamp {
+    font-size: 0.83rem;
+  }
+  .kpBar .ixPresets {
+    width: 100%;
+  }
+  .kpBar .ixPresets button {
+    flex: 1;
+    padding-inline: 5px;
+  }
+  .kpMoon {
+    width: 84px;
+    right: 6%;
+  }
+  .dataNav button {
+    font-size: 0.88rem;
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 730px) {
+  .dataNav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+  }
+  .dataNav button {
+    flex-direction: column;
+    letter-spacing: -0.025em;
+    padding: 8px 0;
+    gap: 5px;
+    font-size: clamp(0.75rem, 2.38vw, 0.89rem);
+  }
+}
+@media (max-width: 500px) {
+  .dataNav {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .dataNav button {
+    grid-column: span 2;
+    flex-direction: row;
+    min-height: 44px;
+    font-size: 0.82rem;
+  }
+  .dataNav button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .dataNav button svg {
+    width: 16px;
+  }
+  .kpMoon {
+    width: 64px;
+    right: 5%;
+  }
+  .kpBar,
+  .kpBig {
+    gap: 8px;
+  }
+  .kpBar .ixPresets button {
+    font-size: 0.875rem;
+  }
+  .kpBar small,
+  .kpBar .bordered {
+    font-size: 0.82rem;
+  }
+  .kpSource {
+    padding: 18px 17px 6px;
+  }
+  .kpBig strong {
+    font-size: 2.25rem;
+  }
+  .kpSource .kpStamp {
+    font-size: 0.8rem;
+  }
+  .kpBar .bordered {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 380px) {
+  .dataNav button {
+    font-size: 0.765rem;
+    gap: 3px;
+  }
+  .dataNav button svg {
+    display: none;
+  }
+  .kpMoon {
+    width: 48px;
+  }
+  .kpBar .ixPresets button {
+    font-size: 0.82rem;
+    padding-inline: 2px;
+  }
+  .kpBar .bordered {
+    font-size: 0.8rem;
+    gap: 3px;
+    padding-inline: 7px;
+  }
+  .kpBar small {
+    max-width: 48%;
+  }
+  .kpBig strong {
+    font-size: 1.9rem;
+  }
+  .kpSource .kpStamp {
+    font-size: 0.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpSource,
+  .kpMoon,
+  .kpFocus,
+  .kpPlot span {
+    animation: none;
+  }
+}
