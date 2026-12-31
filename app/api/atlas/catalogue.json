@@ -1,0 +1,68 @@
+[
+  {
+    "id": "demo-body",
+    "name": "BodyOS",
+    "category": "Personnel",
+    "url": "https://example.org/demo-body",
+    "other": "",
+    "desc": "Exemple fictif",
+    "date": "",
+    "access": "Externe",
+    "version": 0
+  },
+  {
+    "id": "folio-inventaire",
+    "name": "Folio",
+    "category": "Création",
+    "url": "https://example.org/folio-inventaire",
+    "other": "",
+    "desc": "Exemple fictif",
+    "date": "",
+    "access": "Externe",
+    "version": 0
+  },
+  {
+    "id": "sti3d",
+    "name": "STI3D",
+    "category": "Atelier 3D",
+    "url": "https://example.org/sti3d",
+    "other": "",
+    "desc": "Exemple fictif",
+    "date": "",
+    "access": "Externe",
+    "version": 0
+  },
+  {
+    "id": "films",
+    "name": "Vidéoclub",
+    "category": "Cinéma",
+    "url": "https://example.org/films",
+    "other": "",
+    "desc": "Exemple fictif",
+    "date": "",
+    "access": "Externe",
+    "version": 0
+  },
+  {
+    "id": "test-jeu",
+    "name": "Puzzle",
+    "category": "Jeux",
+    "url": "https://example.org/test-jeu",
+    "other": "",
+    "desc": "Exemple fictif",
+    "date": "",
+    "access": "Externe",
+    "version": 0
+  },
+  {
+    "id": "outils",
+    "name": "Outils",
+    "category": "Outils",
+    "url": "https://example.org/outils",
+    "other": "",
+    "desc": "Exemple fictif",
+    "date": "",
+    "access": "Externe",
+    "version": 0
+  }
+]

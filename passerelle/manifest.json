@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Passerelle Atlas",
+  "version": "1.0.0",
+  "description": "Lecture ponctuelle et confirmée de BodyOS, STI3D ou Folio depuis un onglet déjà connecté.",
+  "minimum_chrome_version": "111",
+  "incognito": "not_allowed",
+  "permissions": ["scripting"],
+  "host_permissions": [
+    "https://demo-body.demo.example/*",
+    "https://sti3d.demo.example/*",
+    "https://folio-inventaire.demo.example/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://atlas-personnel.demo.example/*"],
+      "all_frames": false,
+      "world": "ISOLATED",
+      "run_at": "document_start",
+      "js": ["atlas.js"]
+    }
+  ],
+  "background": { "service_worker": "worker.mjs", "type": "module" },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; connect-src https://demo-body.demo.example https://sti3d.demo.example https://folio-inventaire.demo.example; object-src 'none'; base-uri 'none'; form-action 'none'"
+  }
+}
