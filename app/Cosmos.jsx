@@ -217,7 +217,7 @@ export function Hero({ library, inp, term, setTerm, pick, sync, connection }) {
           Mon <em>univers</em>
         </h1>
         <div className="tally">
-          <span>{total} sites</span>
+          <span>{total} en ligne</span>
           <i />
           <span>
             {library.filter((s) => s.access === "Privé").length} privés

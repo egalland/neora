@@ -294,11 +294,19 @@ body {
   font-weight: 540;
   letter-spacing: -0.055em;
   font-size: 1.22em;
-  background: linear-gradient(105deg, #f7f3ff 5%, #d1c2ff 50%, #ac97ff 90%);
-  background-clip: text;
-  color: transparent;
+  color: #d3c5ff;
   padding: 0 0.14em 0.04em 0;
   line-height: 0.95;
+}
+/* Conserver un texte lisible si les couleurs de fond sont remappées. */
+@supports (background-clip: text) {
+  @media (forced-colors: none) and (prefers-contrast: no-preference) {
+    html:not([data-darkreader-mode]) .heroText h1 em {
+      background: linear-gradient(105deg, #f7f3ff 5%, #d1c2ff 50%, #ac97ff 90%);
+      background-clip: text;
+      color: transparent;
+    }
+  }
 }
 .heroText .search,
 .plainHead .search {
@@ -322,7 +330,12 @@ body {
 .search input::placeholder,
 input::placeholder,
 textarea::placeholder {
-  color: #a1a1bd;
+  color: #b6b6d2;
+  opacity: 1;
+}
+.search input::placeholder {
+  color: inherit;
+  opacity: 0.78;
 }
 .search svg {
   width: 20px;

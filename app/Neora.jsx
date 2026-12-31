@@ -514,6 +514,7 @@ export default function Neora() {
         ? b.date.localeCompare(a.date)
         : rank(a) - rank(b) || b.date.localeCompare(a.date),
   );
+  const drafts = filtered.filter((s) => s.access === "Brouillon").length;
   const limited =
     main && !term && !expand && access === "Tous" && filtered.length > 12;
   const quick = main;
@@ -654,7 +655,12 @@ export default function Neora() {
               <div className="subhead tools">
                 <h2>
                   {term ? "Résultats" : main ? "Mes sites" : "Sélection"}{" "}
-                  <small>{filtered.length}</small>
+                  <small>
+                    {filtered.length}
+                    {drafts > 0 && drafts < filtered.length
+                      ? ` · ${drafts} brouillon${drafts > 1 ? "s" : ""}`
+                      : ""}
+                  </small>
                 </h2>
                 <div className="categories">
                   {["Tout", ...choices].map((c) => (
