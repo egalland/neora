@@ -43,6 +43,8 @@ import {
   Dice5,
   MessagesSquare,
 } from "lucide-react";
+import { Hero, Sky, Nebula, SearchBox } from "./Cosmos";
+import { Orbit, X, Cloud, RefreshCw, CloudCheck } from "lucide-react";
 import { DataView } from "./workspace";
 import {
   api,
@@ -57,8 +59,8 @@ import {
   Picker,
 } from "./shared";
 const nav = [
-  ["home", "Vue d’ensemble", LayoutGrid],
-  ["sites", "Tous les sites", PanelsTopLeft],
+  ["home", "Accueil", Orbit],
+  ["sites", "Sites", PanelsTopLeft],
   ["stars", "Favoris", Star],
   ["data", "Mes données", Database],
   ["archive", "Archives", Archive],
@@ -82,7 +84,7 @@ const shapes = {
   Travail: BriefcaseBusiness,
   Personnel: Heart,
 };
-const priority = [];
+const priority = ["rewind-videoclub","solvane-arene","kikalmo","le-conseil-crypto"];
 const defaultStars = ["demo-body","folio-inventaire","sti3d"];
 function Logo({ site }) {
   const [Icon, bg] = brands[site.id] || [
@@ -180,7 +182,7 @@ function SiteForm({ site, onSave, onHide, onClose, onData, toast }) {
               {site.hidden ? <ArchiveRestore /> : <Archive />}
               {site.hidden
                 ? "Restaurer dans l’annuaire"
-                : "Archiver dans Atlas"}
+                : "Archiver dans Néora"}
             </button>
           </div>
           {site.url && (
@@ -255,14 +257,14 @@ function SiteForm({ site, onSave, onHide, onClose, onData, toast }) {
     </Modal>
   );
 }
-export default function Atlas() {
+export default function Neora() {
   const [store, setStore] = useState(null),
     [fail, setFail] = useState(""),
     [section, setSection] = useState("home"),
     [term, setTerm] = useState(""),
     [access, setAccess] = useState("Tous"),
     [sort, setSort] = useState("Défaut"),
-    [view, setView] = useState("list"),
+    [view, setView] = useState("grid"),
     [expand, setExpand] = useState(false),
     [selected, setSelected] = useState(null),
     [drawer, setDrawer] = useState(false),
@@ -270,6 +272,80 @@ export default function Atlas() {
     [toast, setToast] = useState(""),
     [filters, setFilters] = useState(false),
     [busy, setBusy] = useState(false);
+
+  const [connection, setConnection] = useState(null),
+    [running, setRunning] = useState(false),
+    [filterBy, setFilterBy] = useState("Tout");
+  const awaiting = useRef(false);
+  async function pull() {
+    try {
+      const next = await api();
+      setStore((prev) =>
+        prev ? { ...prev, versions: next.versions, sync: next.sync } : next,
+      );
+    } catch {
+      tell("Actualisation impossible. Vérifie ta connexion.");
+    }
+  }
+  function refresh() {
+    if (connection?.version === 2 && !connection.paused) {
+      if (awaiting.current) return;
+      awaiting.current = true;
+      setRunning(true);
+      window.postMessage({ type: "atlas:sync-now" }, location.origin);
+      setTimeout(() => {
+        if (awaiting.current) {
+          awaiting.current = false;
+          setRunning(false);
+          pull();
+          tell("Délai dépassé. Vérifie la passerelle dans Brave.");
+        }
+      }, 90000);
+    } else {
+      setRunning(true);
+      pull().finally(() => setRunning(false));
+    }
+  }
+  useEffect(() => {
+    let present = true;
+    const ping = () => {
+      if (!document.hidden && !awaiting.current) {
+        window.postMessage({ type: "atlas:ping" }, location.origin);
+        pull();
+      }
+    };
+    const recv = (e) => {
+      if (
+        e.origin !== location.origin ||
+        e.source !== window ||
+        e.data?.type !== "atlas:ready" ||
+        e.data.version !== 2
+      )
+        return;
+      setConnection({ version: 2, paused: !!e.data.paused, last: e.data.last });
+      if (awaiting.current) {
+        awaiting.current = false;
+        setRunning(false);
+        pull();
+        const n = Object.values(e.data.last || {}).filter((x) => x.ok).length;
+        tell(
+          n === 3
+            ? "Les trois sources sont à jour."
+            : n + " sur 3 · vérifie tes connexions dans Brave.",
+        );
+      }
+    };
+    window.addEventListener("message", recv);
+    window.postMessage({ type: "atlas:ping" }, location.origin);
+    document.addEventListener("visibilitychange", ping);
+    const tick = setInterval(ping, 45000);
+    return () => {
+      present = false;
+      window.removeEventListener("message", recv);
+      clearInterval(tick);
+      document.removeEventListener("visibilitychange", ping);
+    };
+  }, []);
   const timer = useRef(),
     inp = useRef();
   function tell(message) {
@@ -313,7 +389,7 @@ export default function Atlas() {
     return (
       <main className="landing">
         <img src="/favicon.svg" width="48" />
-        <h2>Atlas</h2>
+        <h2>Néora</h2>
         <p>{fail}</p>
         <button className="primary" onClick={() => location.reload()}>
           Réessayer
@@ -348,6 +424,7 @@ export default function Atlas() {
     window.atlasDirty = false;
     setSource(id);
     setSection(to);
+    setFilterBy("Tout");
     setTerm("");
     setAccess("Tous");
     setSort("Défaut");
@@ -419,7 +496,10 @@ export default function Atlas() {
           ? live.filter((s) => s.category === section)
           : live;
   const filtered = candidates.filter(
-    (s) => match(s) && (access === "Tous" || s.access === access),
+    (s) =>
+      (filterBy === "Tout" || s.category === filterBy) &&
+      match(s) &&
+      (access === "Tous" || s.access === access),
   );
   const rank = (s) =>
     s.id.startsWith("ext-")
@@ -435,192 +515,158 @@ export default function Atlas() {
         : rank(a) - rank(b) || b.date.localeCompare(a.date),
   );
   const limited =
-    main && !term && !expand && access === "Tous" && filtered.length > 10;
-  const quick = main && !term;
+    main && !term && !expand && access === "Tous" && filtered.length > 12;
+  const quick = main;
+  const sync = store.sync || [];
+  const fresh = sync.filter((s) => Date.now() - s.checked < 3600000).length;
+  const skyProps = {
+    library: live,
+    inp,
+    term,
+    setTerm,
+    pick,
+    sync,
+    connection,
+  };
+  const syncProps = { connection, sync, refresh, running };
+  const exportFile = () =>
+    download(
+      "Néora-annuaire.json",
+      JSON.stringify({ sites: library, versions: store.versions }, null, 2),
+    );
+
   return (
     <div className="shell">
-      {drawer && (
-        <button
-          className="veil"
-          aria-label="Fermer le menu"
-          onClick={() => setDrawer(false)}
-        />
-      )}
-      <aside className={drawer ? "show" : ""}>
-        <button className="brand" onClick={() => go("home")}>
-          <img src="/favicon.svg" alt="" />
-          Atlas
-        </button>
-        <nav>
-          <h4>Bibliothèque</h4>
-          {nav.map(([key, label, Icon]) => (
-            <button
-              key={key}
-              className={section === key ? "on" : ""}
-              onClick={() => go(key)}
-            >
-              <Icon />
-              {label}
-              {count[key] > 0 && <small>{count[key]}</small>}
-            </button>
-          ))}
-          <h4>Catégories</h4>
-          {choices.map((c) => (
-            <button
-              key={c}
-              className={c === section ? "on" : ""}
-              onClick={() => go(c)}
-            >
-              <i style={{ background: cats[c] }} />
-              {c}
-              <small>{live.filter((x) => x.category === c).length}</small>
-            </button>
-          ))}
-        </nav>
-        <div className="sideEnd">
+      <Sky />
+      <header className="top">
+        <div className="topInner">
           <button
-            className="sideExport"
-            onClick={() =>
-              download(
-                "Atlas-annuaire.json",
-                JSON.stringify(
-                  { sites: library, versions: store.versions },
-                  null,
-                  2,
-                ),
-              )
-            }
+            className="wordmark"
+            onClick={() => go("home")}
+            aria-label="Accueil Néora"
           >
-            <Download />
-            Exporter l’annuaire
+            <img src="/favicon.svg" alt="" />
+            Néora
           </button>
-          <div className="owner">
-            <span>A</span>
-            <div>
-              <b>Mon compte</b>
-              <small>Espace privé</small>
-            </div>
-            <LockKeyhole size={16} />
-          </div>
-        </div>
-      </aside>
-      <div className="page">
-        <header>
-          <button
-            className="mob"
-            aria-label="Menu"
-            onClick={() => setDrawer(true)}
-          >
-            <Menu />
-          </button>
-          <div className="crumb">
-            <span>Mon espace</span>
-            <ChevronRight size={15} />
-            <b>{title}</b>
-          </div>
-          {!data ? (
-            <label className="search">
-              <Search />
-              <input
-                ref={inp}
-                value={term}
-                type="search"
-                placeholder="Rechercher un site…"
-                onChange={(e) => setTerm(e.target.value)}
-              />
-              <kbd>Ctrl K</kbd>
-            </label>
-          ) : (
-            <span className="secure">
-              <LockKeyhole />
-              Accès privé
-            </span>
-          )}
-        </header>
-        <main>
-          {data ? (
-            <DataView
-              key={source}
-              initial={source}
-              library={library}
-              versions={store.versions}
-              setVersions={(versions) =>
-                setStore((prev) => ({ ...prev, versions }))
+          <nav className="rail">
+            {nav.slice(0, 4).map(([key, label, Icon]) => (
+              <button
+                key={key}
+                aria-pressed={section === key}
+                onClick={() => go(key)}
+              >
+                <Icon />
+                <span>{label}</span>
+              </button>
+            ))}
+          </nav>
+          <div className="endTop">
+            <button
+              className="network"
+              title={
+                connection?.paused
+                  ? "Synchronisation en pause"
+                  : fresh + " sources synchronisées sur 3"
               }
-              tell={tell}
-            />
-          ) : (
+              onClick={() => go("data")}
+            >
+              {fresh === 3 ? <CloudCheck /> : <Cloud />}
+              <span>{connection?.paused ? "Pause" : fresh + "/3"}</span>
+            </button>
+            <button
+              className="create"
+              title="Ajouter un site"
+              aria-label="Ajouter un site"
+              onClick={() => setSelected({})}
+            >
+              <Plus />
+            </button>
+            <button
+              className="avatar"
+              onClick={() => setDrawer(!drawer)}
+              aria-label="Mon espace"
+              aria-expanded={drawer}
+            >N</button>
+          </div>
+          {drawer && (
             <>
-              <div className="heading">
+              <button
+                className="curtain"
+                aria-label="Fermer le menu"
+                onClick={() => setDrawer(false)}
+              />
+              <div className="dropdown">
                 <div>
-                  <h1>{title}</h1>
-                  <p>
-                    {main
-                      ? live.filter((s) => s.access !== "Brouillon").length +
-                        " sites en ligne · " +
-                        live.filter((s) => s.access === "Privé").length +
-                        " privés · " +
-                        live.filter((s) => s.access === "Public").length +
-                        " publics"
-                      : candidates.length +
-                        " fiche" +
-                        (candidates.length === 1 ? "" : "s") +
-                        (section === "archive"
-                          ? " masquées dans Atlas"
-                          : " dans cette sélection")}
-                  </p>
+                  <LockKeyhole /> Espace privé
                 </div>
-                <button className="primary" onClick={() => setSelected({})}>
-                  <Plus />
-                  Ajouter un site
+                <button onClick={() => go("archive")}>
+                  <Archive />
+                  Archives ({count.archive})
+                </button>
+                <button
+                  onClick={() => {
+                    setDrawer(false);
+                    exportFile();
+                  }}
+                >
+                  <Download />
+                  Exporter l’annuaire
+                </button>
+                <button
+                  onClick={() => {
+                    setDrawer(false);
+                    refresh();
+                  }}
+                  disabled={running || connection?.paused}
+                >
+                  <RefreshCw />
+                  {connection ? "Synchroniser" : "Actualiser"}
                 </button>
               </div>
-              {quick && (
-                <div className="quick">
-                  <div className="subhead">
-                    <h2>Mes données</h2>
-                    <button className="link" onClick={() => go("data")}>
-                      Tout gérer
-                    </button>
-                  </div>
-                  <div className="tiles">
-                    {Object.entries(types).map(([id, t]) => {
-                      const s = library.find((x) => x.id === id);
-                      if (!s || s.hidden) return null;
-                      const latest = store.versions.find((v) => v.site === id);
-                      return (
-                        <article className={"tile " + src(s)} key={s.id}>
-                          <img alt="" src={"/" + t.img + ".png"} />
-                          <button className="tileMain" onClick={() => pick(s)}>
-                            <strong>{s.name}</strong>
-                            <span>
-                              {latest
-                                ? number(sum(latest.counts)) +
-                                  " lignes · " +
-                                  dateFR(latest.created)
-                                : t.desc}
-                            </span>
-                          </button>
-                          <div>
-                            <button onClick={() => pick(s)}>
-                              <Database />
-                              Données
-                            </button>
-                            <a {...anchor} href={s.url}>
-                              Ouvrir
-                            </a>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+            </>
+          )}
+        </div>
+      </header>
+      <main className="scene" key={section}>
+        {data ? (
+          <DataView
+            {...syncProps}
+            key={source}
+            initial={source}
+            library={library}
+            versions={store.versions}
+            setVersions={(versions) =>
+              setStore((prev) => ({ ...prev, versions }))
+            }
+            tell={tell}
+          />
+        ) : (
+          <>
+            {quick ? (
+              <Hero {...skyProps} />
+            ) : (
+              <div className="heading plainHead">
+                <h1>{section === "sites" ? "Tous les sites" : title}</h1>
+                <SearchBox {...{ inp, term, setTerm }} />
+              </div>
+            )}
+            <div className="catalog">
               <div className="subhead tools">
                 <h2>
-                  {term ? "Résultats" : main ? "Mes sites" : "Sites"}{" "}
+                  {term ? "Résultats" : main ? "Mes sites" : "Sélection"}{" "}
                   <small>{filtered.length}</small>
                 </h2>
+                <div className="categories">
+                  {["Tout", ...choices].map((c) => (
+                    <button
+                      key={c}
+                      aria-pressed={filterBy === c}
+                      onClick={() => setFilterBy(c)}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
                 <div className="toolGroup">
                   <button
                     className={
@@ -629,11 +675,12 @@ export default function Atlas() {
                         ? "pressed"
                         : "")
                     }
+                    aria-label="Filtres"
                     aria-expanded={filters}
                     onClick={() => setFilters(!filters)}
                   >
                     <SlidersHorizontal />
-                    Filtres
+                    <span>Filtres</span>
                   </button>
                   <div className="switch">
                     <button
@@ -683,6 +730,7 @@ export default function Atlas() {
                     className="link"
                     onClick={() => {
                       setAccess("Tous");
+                      setFilterBy("Tout");
                       setSort("Défaut");
                       setTerm("");
                     }}
@@ -691,7 +739,10 @@ export default function Atlas() {
                   </button>
                 </div>
               )}
-              <section className={"collection " + view}>
+              <section
+                key={view + filterBy + access + sort}
+                className={"collection " + view}
+              >
                 {view === "list" && filtered.length > 0 && (
                   <div className="labels">
                     <span>Site</span>
@@ -701,19 +752,35 @@ export default function Atlas() {
                     <span></span>
                   </div>
                 )}
-                {filtered.slice(0, limited ? 10 : undefined).map((s) => (
-                  <article key={s.id} className="row">
+                {filtered.slice(0, limited ? 12 : undefined).map((s, i) => (
+                  <article
+                    key={s.id}
+                    className="row"
+                    style={{ "--delay": Math.min(i, 11) * 34 + "ms" }}
+                  >
                     {s.url ? (
                       <a className="site" href={s.url} {...anchor}>
-                        <Logo site={s} />
+                        {view === "grid" ? (
+                          <Nebula site={s} Logo={Logo} />
+                        ) : (
+                          <Logo site={s} />
+                        )}
                         <div>
                           <b>{s.name}</b>
-                          <small>{new URL(s.url).hostname}</small>
+                          <small>
+                            {view === "grid"
+                              ? s.category
+                              : new URL(s.url).hostname}
+                          </small>
                         </div>
                       </a>
                     ) : (
                       <button className="site" onClick={() => setSelected(s)}>
-                        <Logo site={s} />
+                        {view === "grid" ? (
+                          <Nebula site={s} Logo={Logo} />
+                        ) : (
+                          <Logo site={s} />
+                        )}
                         <b>{s.name}</b>
                       </button>
                     )}
@@ -788,13 +855,19 @@ export default function Atlas() {
                 </button>
               )}
               <footer>
-                Catalogue de démonstration · Les données et les notes
-                restent privées.
+                <span>
+                  <LockKeyhole />
+                  Espace privé
+                </span>
+                <button onClick={exportFile}>
+                  <Download />
+                  Exporter l’annuaire
+                </button>
               </footer>
-            </>
-          )}
-        </main>
-      </div>
+            </div>
+          </>
+        )}
+      </main>
       {selected && (
         <SiteForm
           site={selected.id ? selected : null}
@@ -803,7 +876,7 @@ export default function Atlas() {
           onHide={(s) =>
             change(s, { hidden: !s.hidden })
               .then(() => {
-                tell(s.hidden ? "Site restauré" : "Site archivé dans Atlas");
+                tell(s.hidden ? "Site restauré" : "Site archivé dans Néora");
                 setSelected(null);
               })
               .catch((e) => tell(e.message))

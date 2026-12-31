@@ -13,3 +13,13 @@ export const snapshots = sqliteTable("snapshots", {
   bytes: integer("bytes").notNull(),
   counts: text("counts").notNull(),
 });
+export const receivers = sqliteTable("sync_states", {
+  key: text("key").primaryKey(),
+  owner: text("owner").notNull(),
+  site: text("site").notNull(),
+  snapshot: text("snapshot").notNull(),
+  digest: text("digest").notNull(),
+  checked: integer("checked").notNull(),
+  changed: integer("changed").notNull(),
+  total: integer("total").notNull(),
+});

@@ -65,7 +65,7 @@ test("Folio, inventaire et personnalisation", async () => {
     parseFile(inventory('window.FOLIO_DATA = ({"rows":[]});'), "folio"),
   );
 });
-test("Atlas, réimport multi-tableaux et exceptions", async () => {
+test("Néora, réimport multi-tableaux et exceptions", async () => {
   const tables = { Mesures: [{ a: 1 }], Fiches: [{ collection: ["a", "b"] }] };
   for (const source of ["body", "sti", "folio", "generic"]) {
     assert.deepEqual(

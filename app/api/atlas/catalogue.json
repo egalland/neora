@@ -33,10 +33,10 @@
     "version": 0
   },
   {
-    "id": "films",
+    "id": "rewind-videoclub",
     "name": "Vidéoclub",
     "category": "Cinéma",
-    "url": "https://example.org/films",
+    "url": "https://example.org/rewind-videoclub",
     "other": "",
     "desc": "Exemple fictif",
     "date": "",
@@ -44,10 +44,10 @@
     "version": 0
   },
   {
-    "id": "test-jeu",
-    "name": "Puzzle",
+    "id": "solvane-arene",
+    "name": "Jeu tactique",
     "category": "Jeux",
-    "url": "https://example.org/test-jeu",
+    "url": "https://example.org/solvane-arene",
     "other": "",
     "desc": "Exemple fictif",
     "date": "",
@@ -55,10 +55,21 @@
     "version": 0
   },
   {
-    "id": "outils",
-    "name": "Outils",
+    "id": "kikalmo",
+    "name": "Jeu de mots",
+    "category": "Jeux",
+    "url": "https://example.org/kikalmo",
+    "other": "",
+    "desc": "Exemple fictif",
+    "date": "",
+    "access": "Externe",
+    "version": 0
+  },
+  {
+    "id": "le-conseil-crypto",
+    "name": "Courbes",
     "category": "Outils",
-    "url": "https://example.org/outils",
+    "url": "https://example.org/le-conseil-crypto",
     "other": "",
     "desc": "Exemple fictif",
     "date": "",

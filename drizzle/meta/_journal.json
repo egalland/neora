@@ -8,6 +8,13 @@
       "when": 1798727614718,
       "tag": "0000_faulty_satana",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798729467018,
+      "tag": "0001_purple_piledriver",
+      "breakpoints": true
     }
   ]
 }

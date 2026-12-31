@@ -140,7 +140,7 @@ async function handle(req: Request) {
         return fail("Inventaire non reconnu.", 502);
       return json({ rows: result.rows });
     }
-    const [config, versions] = await Promise.all([
+    const [config, versions, receivers] = await Promise.all([
       db
         .prepare("SELECT revision,settings FROM libraries WHERE owner=?")
         .bind(user)
@@ -151,9 +151,16 @@ async function handle(req: Request) {
         )
         .bind(user)
         .all(),
+      db
+        .prepare(
+          "SELECT site,checked,changed,snapshot,total FROM sync_states WHERE owner=?",
+        )
+        .bind(user)
+        .all(),
     ]);
     return json({
       catalogue,
+      sync: receivers.results,
       revision: config?.revision || 0,
       settings: config ? JSON.parse(config.settings) : { prefs: {}, added: [] },
       versions: versions.results.map((v) => ({
@@ -173,8 +180,7 @@ async function handle(req: Request) {
     ["same-site", "cross-site"].includes(
       req.headers.get("sec-fetch-site") || "",
     ) ||
-    (req.headers.get("origin") &&
-      req.headers.get("origin") !== url.origin)
+    (req.headers.get("origin") && req.headers.get("origin") !== url.origin)
   )
     return fail("Origine refusée.", 403);
   const body = JSON.parse(new TextDecoder().decode(raw));
@@ -249,6 +255,10 @@ async function handle(req: Request) {
     body.confirm === body.id
   ) {
     if (!(await row(body.id))) return fail("Version introuvable.", 404);
+    await db
+      .prepare("DELETE FROM sync_states WHERE snapshot=? AND owner=?")
+      .bind(body.id, user)
+      .run();
     await bucket.delete(file(body.id));
     await db
       .prepare("DELETE FROM snapshots WHERE owner=? AND id=?")

@@ -105,7 +105,7 @@ export function normalize(data, source = "generic") {
   checkTree(data);
   measure(data);
   if (data?.format === "atlas-1") {
-    assert(object(data.tables), "Export Atlas incorrect.");
+    assert(object(data.tables), "Export Néora incorrect.");
     return makeTables(Object.entries(data.tables));
   }
   if (source === "generic") {

@@ -1,19 +1,22 @@
 {
   "manifest_version": 3,
-  "name": "Passerelle Atlas",
-  "version": "1.0.0",
-  "description": "Lecture ponctuelle et confirmée de BodyOS, STI3D ou Folio depuis un onglet déjà connecté.",
-  "minimum_chrome_version": "111",
+  "name": "Passerelle Néora",
+  "version": "2.0.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxtPY741kCh6xo4dtRykUgH/Ql8NJpptb4djG9SEyD9MFUclTiajtuSdAMObVjv1ZVsSSOwHzlKfegfpdb1k6oMjAIY9AACQFzAqEi+u6Ey4xuH3ZxZmV/NxmS5KxfQRq7aPnW/HIgoHmDdjCo3dOtdY04dZ3gtCRw6w6JIr3kxGesabKT7/zkDTe57hM3oIhk3YtVaFY2qb0TthHvboEFds0ZM3JUE2tPX3QIj9ji3mM+BrFG+lEcUlTg7ct1IjcthmdbxAC5drMwjVPBUAKBtz8EFEH9hMUiWPevJFL2fDgOO7fvG5K4a0xjmbcZmG9ytXuqWlph+jLthiC3t1BUQIDAQAB",
+  "description": "Synchronisation privée de BodyOS, STI3D et Folio vers Néora au démarrage puis toutes les 30 minutes.",
+  "minimum_chrome_version": "120",
   "incognito": "not_allowed",
-  "permissions": ["scripting"],
+  "permissions": ["scripting", "alarms", "storage"],
+  "action": { "default_title": "Néora · Synchronisation", "default_popup": "popup.html" },
   "host_permissions": [
     "https://demo-body.demo.example/*",
     "https://sti3d.demo.example/*",
-    "https://folio-inventaire.demo.example/*"
+    "https://folio-inventaire.demo.example/*",
+    "https://neora.demo.example/*"
   ],
   "content_scripts": [
     {
-      "matches": ["https://atlas-personnel.demo.example/*"],
+      "matches": ["https://neora.demo.example/*"],
       "all_frames": false,
       "world": "ISOLATED",
       "run_at": "document_start",
@@ -22,6 +25,6 @@
   ],
   "background": { "service_worker": "worker.mjs", "type": "module" },
   "content_security_policy": {
-    "extension_pages": "default-src 'self'; connect-src https://demo-body.demo.example https://sti3d.demo.example https://folio-inventaire.demo.example; object-src 'none'; base-uri 'none'; form-action 'none'"
+    "extension_pages": "default-src 'self'; connect-src https://demo-body.demo.example https://sti3d.demo.example https://folio-inventaire.demo.example https://neora.demo.example; object-src 'none'; base-uri 'none'; form-action 'none'"
   }
 }

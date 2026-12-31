@@ -1,4 +1,4 @@
-import Atlas from "./Atlas";
+import Neora from "./Neora";
 export default function Page() {
-  return <Atlas />;
+  return <Neora />;
 }

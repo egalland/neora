@@ -1,4 +1,4 @@
-export const atlas = 'https://atlas-personnel.demo.example';
+export const atlas = 'https://neora.demo.example';
 export const sites = Object.freeze({
   body: {
     name: 'BodyOS',
@@ -22,22 +22,26 @@ export const sites = Object.freeze({
 
 // Cette fonction est sérialisée par Chrome et s’exécute dans le monde isolé
 // de l’onglet source. Les arguments viennent exclusivement du service worker.
-export async function collectSource(source, origin, path) {
-  const invalid = { error: 'Le format de la réponse est inattendu. Vérifie la connexion au site source.' };
+export async function collectSource(source, origin, path, signal) {
+  const background = typeof window === 'undefined';
+  const invalid = { error: 'Le format de la réponse est inattendu. Vérifie la connexion au site source.', code: 'format' };
   const changed = { error: 'L’onglet source a changé. Ouvre le site et réessaie.' };
-  if (location.origin !== origin || window !== window.top) return changed;
+  if (background) {
+    if (sites[source]?.origin !== origin || sites[source]?.path !== path) return changed;
+  } else if (location.origin !== origin || window !== window.top) return changed;
   const url = new URL(path, origin);
   if (url.origin !== origin || url.protocol !== 'https:') return changed;
   let raw = '';
   try {
     const response = await fetch(url.href, {
-      method: 'GET', mode: 'same-origin', credentials: 'same-origin',
+      method: 'GET', mode: background ? 'cors' : 'same-origin', credentials: background ? 'include' : 'same-origin',
       redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store',
-      signal: AbortSignal.timeout(15000)
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(15000)
     });
-    if (location.origin !== origin || response.url !== url.href || response.redirected) return changed;
+    if ((!background && location.origin !== origin) || response.url !== url.href || response.redirected) return changed;
     if (!response.ok || !response.body) {
-      return { error: 'Lecture impossible. Vérifie la connexion au site source et tes droits d’accès.' };
+      return { error: 'Lecture impossible. Vérifie la connexion au site source et tes droits d’accès.',
+        code: response.status >= 500 ? 'unavailable' : 'source' };
     }
     const reader = response.body.getReader();
     const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -48,7 +52,7 @@ export async function collectSource(source, origin, path) {
       size += value.byteLength;
       if (size > 24 * 1024 * 1024) {
         await reader.cancel();
-        return { error: 'L’export dépasse la limite de 24 Mio.' };
+        return { error: 'L’export dépasse la limite de 24 Mio.', code: 'size' };
       }
       raw += decoder.decode(value, { stream: true });
     }
@@ -56,7 +60,7 @@ export async function collectSource(source, origin, path) {
   } catch {
     return { error: 'Lecture interrompue, redirigée ou trop longue. Vérifie l’onglet source.' };
   }
-  if (location.origin !== origin) return changed;
+  if (!background && location.origin !== origin) return changed;
   try {
     if (source === 'folio') {
       const match = /^\s*window\.FOLIO_DATA\s*=\s*(\{[\s\S]*\})\s*;?\s*$/.exec(raw);
@@ -69,7 +73,7 @@ export async function collectSource(source, origin, path) {
           /(?:password|passwd|secret|token|cookies?|authorization|apikey|privatekey|sessionid)/i.test(key.replace(/[-_ ]/g, ''))) return undefined;
       return value;
     });
-    if (!record(data) || data.error) return invalid;
+    if (!record(data) || data.error || data.ok === false) return invalid;
     if (source === 'body') return { data };
     if (source === 'folio') return Array.isArray(data.rows) ? { data } : invalid;
     if (source !== 'sti' || !record(data.db)) return invalid;
@@ -112,12 +116,19 @@ export async function collectSource(source, origin, path) {
   } catch { return invalid; }
 }
 
-export async function readApproved(source) {
+export async function findConnectedTab(origin, signal) {
+  if (origin !== atlas && !Object.values(sites).some(site => site.origin === origin)) return;
+  if (signal?.aborted) return;
+  const tabs = await chrome.tabs.query({ url: origin + '/*' });
+  if (signal?.aborted) return;
+  return tabs.filter(t => t.id != null && !t.discarded && t.url?.startsWith(origin + '/'))
+    .sort((a, b) => Number(b.active) - Number(a.active) || (b.lastAccessed || 0) - (a.lastAccessed || 0))[0];
+}
+
+export async function readApproved(source, signal) {
   const { origin, path, name } = sites[source];
   try {
-    const tabs = await chrome.tabs.query({ url: origin + '/*' });
-    const tab = tabs.filter(t => t.id != null && !t.discarded && t.url?.startsWith(origin + '/'))
-      .sort((a, b) => Number(b.active) - Number(a.active) || (b.lastAccessed || 0) - (a.lastAccessed || 0))[0];
+    const tab = await findConnectedTab(origin, signal);
     if (!tab) return { error: 'Ouvre ' + name + ' dans un onglet connecté du même profil, puis réessaie.' };
     const [frame] = await chrome.scripting.executeScript({
       target: { tabId: tab.id, frameIds: [0] },

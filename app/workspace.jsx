@@ -1,4 +1,5 @@
 "use client";
+import { SyncStrip } from "./Cosmos";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   RefreshCw,
@@ -90,7 +91,7 @@ function RowForm({ item, onSave, onClose, onRemove }) {
       wide
     >
       <div className="subhead">
-        <p>Changements dans la copie Atlas</p>
+        <p>Changements dans la copie Néora</p>
         <button
           className="link"
           onClick={() => {
@@ -177,7 +178,7 @@ function RowForm({ item, onSave, onClose, onRemove }) {
 }
 const details = {
   body: "Dans BodyOS, télécharge ton suivi en JSON ou le journal CSV. Les tableaux peuvent contenir des données de santé.",
-  sti: "Dans STI3D, choisis « Exporter tout ». Atlas lit le catalogue, les bobines, les impressions et le journal du fichier .strate, sans pièces jointes.",
+  sti: "Dans STI3D, choisis « Exporter tout ». Néora lit le catalogue, les bobines, les impressions et le journal du fichier .strate, sans pièces jointes.",
   folio:
     "Lis le catalogue Folio ou importe le CSV des projets. La sauvegarde folio-1 contient les ajouts et préférences du navigateur.",
   generic:
@@ -209,7 +210,17 @@ function allowLeave() {
     window.confirm("Abandonner les changements non enregistrés ?")
   );
 }
-export function DataView({ initial, library, versions, setVersions, tell }) {
+export function DataView({
+  initial,
+  library,
+  versions,
+  setVersions,
+  tell,
+  connection,
+  sync,
+  refresh,
+  running,
+}) {
   const [id, setId] = useState(initial || "demo-body"),
     [tables, setTables] = useState(null),
     [tab, setTab] = useState(""),
@@ -377,7 +388,7 @@ export function DataView({ initial, library, versions, setVersions, tell }) {
           v.label +
           " » du " +
           dateFR(v.created, true) +
-          " dans Atlas ? Le site d’origine reste intact.",
+          " dans Néora ? Le site d’origine reste intact.",
       )
     )
       run("Suppression…", async () => {
@@ -424,8 +435,8 @@ export function DataView({ initial, library, versions, setVersions, tell }) {
         <div>
           <h1>Mes données</h1>
           <p>
-            Les modifications restent dans Atlas. Chaque enregistrement crée une
-            version.
+            Les changements des sites arrivent dans Néora. Tes modifications
+            restent sur tes copies.
           </p>
         </div>
       </div>
@@ -469,7 +480,17 @@ export function DataView({ initial, library, versions, setVersions, tell }) {
             ))}
           </Picker>
         </div>
-        <section className={"importPanel " + source}>
+        {isMain && (
+          <SyncStrip
+            {...{ connection, sync, refresh, running, site }}
+            read={(key) => {
+              const v = history.find((x) => x.id === key);
+              if (v) load(v);
+              else refresh();
+            }}
+          />
+        )}
+        <section key={site.id} className={"importPanel " + source}>
           {isMain && <img alt="" src={"/" + types[site.id].img + ".png"} />}
           <h2>{site.name}</h2>
           <p>{details[source]}</p>
@@ -540,12 +561,16 @@ export function DataView({ initial, library, versions, setVersions, tell }) {
                 <summary>
                   {connected
                     ? "Passerelle détectée"
-                    : "Lecture directe avec Brave ou Chrome"}
+                    : "Synchronisation avec Brave ou Chrome"}
                 </summary>
                 <p>
-                  {connected
-                    ? "Ouvre le site source dans ce profil de navigateur, puis choisis « Lire l’onglet » et confirme la demande."
-                    : "Pour éviter les fichiers, installe la passerelle facultative dans ton navigateur de bureau. Décompresse le ZIP, ouvre la gestion des extensions et charge le dossier non empaqueté en mode développeur. Recharge Atlas et ouvre le site source dans un autre onglet du même profil. Chaque lecture demande ton accord."}
+                  La passerelle Néora 2 vérifie BodyOS, Folio et STI3D au
+                  démarrage puis toutes les 30 minutes quand Brave est ouvert et
+                  connecté. Elle conserve une nouvelle version uniquement si les
+                  données changent. Tu peux suspendre ou reprendre les
+                  vérifications depuis son icône. Pour l’installer, décompresse
+                  le ZIP et choisis le dossier de l’extension dans Brave.
+                  Recharge Néora après l’installation.{" "}
                 </p>
                 <a className="blueLink" href="/passerelle.zip" download>
                   Télécharger la passerelle et sa notice
@@ -593,7 +618,7 @@ export function DataView({ initial, library, versions, setVersions, tell }) {
                 className="bordered"
                 onClick={() =>
                   download(
-                    site.name + "-Atlas.json",
+                    site.name + "-Néora.json",
                     JSON.stringify({ format: "atlas-1", tables }),
                   )
                 }

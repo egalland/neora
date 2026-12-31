@@ -1,15 +1,29 @@
 (() => {
   'use strict';
-  const origin = 'https://atlas-personnel.demo.example';
+  const origin = 'https://neora.demo.example';
   if (window !== window.top || location.origin !== origin) return;
   const uuid = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
   const sources = ['body', 'sti', 'folio'];
   const send = payload => window.postMessage(payload, origin);
   let busy = false;
+  let syncing = false;
+  async function notify(sync) {
+    if (sync && syncing) return;
+    if (sync) syncing = true;
+    try {
+      const state = await chrome.runtime.sendMessage({ type: sync ? 'atlas:sync-now' : 'atlas:status' });
+      if (state?.version === 2) {
+        send({ type: 'atlas:ready', version: 2, paused: state.paused, last: state.last });
+      }
+    } catch { /* L’extension a pu être rechargée pendant la demande. */ }
+    finally { if (sync) syncing = false; }
+  }
   window.addEventListener('message', event => {
     if (event.source !== window || event.origin !== origin || location.origin !== origin) return;
     const request = event.data;
-    if (request?.type === 'atlas:ping') return send({ type: 'atlas:ready' });
+    if (request?.type === 'atlas:ping' || request?.type === 'atlas:sync-now') {
+      return notify(request.type === 'atlas:sync-now');
+    }
     if (request?.type !== 'atlas:read') return;
     const { source, id } = request;
     if (!sources.includes(source) || typeof id !== 'string' || !uuid.test(id)) return;
@@ -29,7 +43,7 @@
     function leave() { finish(null); }
     function interrupted() {
       void chrome.runtime.lastError;
-      finish({ error: 'Passerelle interrompue. Recharge Atlas et réessaie.' });
+      finish({ error: 'Passerelle interrompue. Recharge Néora et réessaie.' });
     }
     try {
       port = chrome.runtime.connect({ name: 'atlas:read' });

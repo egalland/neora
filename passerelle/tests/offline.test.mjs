@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { atlas, sites, collectSource, readApproved } from '../reader.mjs';
 
 // Aucune API de navigateur réelle, aucun accès réseau.
@@ -27,8 +28,11 @@ function fixture(source, body, overrides = {}) {
 test('Permissions limitées aux quatre origines attendues', async () => {
   const manifest = JSON.parse(await file('manifest.json'));
   assert.equal(manifest.manifest_version, 3);
-  assert.deepEqual(manifest.permissions, ['scripting']);
-  assert.deepEqual(manifest.host_permissions, Object.values(sites).map(v => v.origin + '/*'));
+  const extensionId = createHash('sha256').update(Buffer.from(manifest.key, 'base64')).digest('hex')
+    .slice(0, 32).replace(/./g, c => String.fromCharCode(97 + parseInt(c, 16)));
+  assert.equal(extensionId, 'mfplalllalianakpnkdcalfaiidniilc');
+  assert.deepEqual(manifest.permissions, ['scripting', 'alarms', 'storage']);
+  assert.deepEqual(manifest.host_permissions, [...Object.values(sites).map(v => v.origin + '/*'), atlas + '/*']);
   assert.deepEqual(manifest.content_scripts.flatMap(c => c.matches), [atlas + '/*']);
   assert.equal(manifest.content_scripts[0].all_frames, false);
   assert.equal(manifest.incognito, 'not_allowed');
@@ -101,7 +105,7 @@ class Event {
 }
 const runtime = {
   id: 'extension-test', getURL: p => 'chrome-extension://extension-test/' + p,
-  onConnect: new Event()
+  onConnect: new Event(), onInstalled: new Event(), onStartup: new Event(), onMessage: new Event()
 };
 function fakePort(name, url, overrides = {}) {
   return {
@@ -114,6 +118,8 @@ function fakePort(name, url, overrides = {}) {
 const opened = [], queries = [], injected = [];
 globalThis.chrome = {
   runtime, windows: { create: async opts => opened.push(opts) },
+  storage: { local: { get: async () => ({}), setAccessLevel: async () => {} } },
+  alarms: { get: async () => ({ periodInMinutes: 30 }), onAlarm: new Event() },
   tabs: { query: async query => {
     queries.push(query);
     return query.url === sites.body.origin + '/*' ? [{ id: 15, url: sites.body.origin + '/', active: true }] : [];
@@ -175,12 +181,15 @@ test('Le service worker exige le bon émetteur puis une décision séparée pour
   assert.equal(injected.length, 1);
 });
 
-test('Le script de page refuse un autre onglet et poste un résultat corrélé vers Atlas uniquement', async () => {
+test('Le script de page refuse un autre onglet et poste un résultat corrélé vers Néora uniquement', async () => {
   location.origin = atlas;
   const events = {}, sent = [];
   globalThis.addEventListener = (name, fn) => { events[name] = fn; };
   globalThis.removeEventListener = name => { delete events[name]; };
   globalThis.postMessage = (msg, target) => sent.push([msg, target]);
+  const state = { version: 2, paused: false, last: { body: { ok: true, rows: 1, at: 1 } } };
+  const actions = [];
+  runtime.sendMessage = async ({type}) => { actions.push(type); return state; };
   let link;
   runtime.connect = ({ name }) => link = fakePort(name, atlas);
   await import('../atlas.js');
@@ -194,7 +203,14 @@ test('Le script de page refuse un autre onglet et poste un résultat corrélé v
   assert.equal(sent.length, 0);
   assert.equal(link, undefined);
   message(ping);
-  assert.deepEqual(sent.shift(), [{ type: 'atlas:ready' }, atlas]);
+  await enqueue();
+  assert.deepEqual(sent.shift(), [{ type: 'atlas:ready', ...state }, atlas]);
+  message({type: 'atlas:sync-now'}, atlas, {});
+  message({type: 'atlas:sync-now'}, sites.sti.origin);
+  message({type: 'atlas:sync-now'});
+  await enqueue();
+  assert.deepEqual(actions, ['atlas:status', 'atlas:sync-now']);
+  assert.deepEqual(sent.shift(), [{ type: 'atlas:ready', ...state }, atlas]);
   message(request);
   assert.deepEqual(link.messages, [{ id, source: 'folio' }]);
   link.onMessage.emit({ data: { rows: [42] } });

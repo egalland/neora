@@ -1,4 +1,7 @@
 import { atlas, sites, readApproved } from './reader.mjs';
+import { installSync } from './sync.mjs';
+
+installSync();
 
 const uuid = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
 let pending = null;

@@ -1,0 +1,29 @@
+* { box-sizing: border-box }
+body { margin: 0; width: 376px; font: 14px/1.45 system-ui, sans-serif; background: #f5f8f6; color: #173a35 }
+header, .section, li, .actions { display: flex; align-items: center; gap: 12px }
+header, .section { justify-content: space-between }
+header { padding: 18px 20px; background: #123d36; color: #fff }
+h1 { font-size: 24px; line-height: 1.15; letter-spacing: -.05em; margin: 0 }
+#state { font-size: 12px; font-weight: 600; color: #d7eee7 }
+#state::before { content: ''; display: inline-block; vertical-align: 1px; border-radius: 50%; width: 7px; height: 7px; margin-right: 7px; background: #9de0c9 }
+#state[data-tone="wait"]::before { background: #f6ce83 }
+main { padding: 20px }
+h2 { font-size: 15px; letter-spacing: -.015em; margin: 0 }
+a { font-size: 12px; color: #10665c; text-decoration: none; font-weight: 600 }
+a:hover { text-decoration: underline }
+ul { list-style: none; padding: 0 14px; margin: 12px 0; background: white; border-radius: 14px; border: 1px solid #d6e3de }
+li { padding: 14px 0 }
+li + li { border-top: 1px solid #e6edeb }
+.mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; font-size: 15px; font-weight: 750 }
+.body { color: #215e57; background: #e2f4ee }
+.sti { color: #8c4c23; background: #fbefdf }
+.folio { color: #485785; background: #e9edfa }
+li div { flex: 1 }
+li strong { display: block; font-size: 14px }
+li small { display: block; font-size: 12px; color: #48635e }
+li small.issue { color: #955124 }
+p { margin: 10px 0 17px; font-size: 12px; color: #425f59 }
+button { font: 600 13px system-ui, sans-serif; cursor: pointer; border: 1px solid #b3c9c1; background: white; color: #163d36; border-radius: 10px; padding: 11px 12px }
+#now { flex: 1; background: #0b6254; color: #fff; border-color: #0b6254 }
+button:disabled { opacity: .58; cursor: default }
+:focus-visible { outline: 3px solid #33a194; outline-offset: 3px }

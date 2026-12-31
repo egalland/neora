@@ -1,33 +1,38 @@
-# Passerelle Atlas
+# Passerelle Néora 2 pour Brave
 
-Cette extension facultative permet de transmettre à Atlas les données d’un onglet déjà connecté. Elle fonctionne sur Chrome ou Brave pour ordinateur avec Chromium 111 ou ultérieur.
+L’installation active la synchronisation automatique des trois sources vers [Néora](https://neora.demo.example/). La première lecture démarre dès l’installation. Une nouvelle synchronisation a lieu au démarrage du navigateur puis toutes les 30 minutes pendant qu’il reste ouvert. BodyOS peut transmettre des **données de santé**. Utilise uniquement ton profil personnel.
 
-## Installation locale
+## Installation
 
-1. Décompresse l’archive dans un dossier que tu peux conserver.
-2. Ouvre `chrome://extensions` dans Chrome ou `brave://extensions` dans Brave. Active le **Mode développeur**.
-3. Clique sur **Charger l’extension non empaquetée** et sélectionne le dossier qui contient `manifest.json`.
-4. Recharge [Atlas](https://atlas-personnel.demo.example/) si tu l’avais déjà ouvert. Ouvre le site source dans un autre onglet du même profil et connecte-toi au site.
+1. Décompresse l’archive dans un dossier que tu peux conserver. Si tu as déjà installé la version 1, désactive-la pour éviter les doubles demandes.
+2. Dans ton profil Brave habituel, ouvre [Néora](https://neora.demo.example/), [BodyOS](https://demo-body.demo.example/), [STI3D](https://sti3d.demo.example/) et [Folio](https://folio-inventaire.demo.example/). Vérifie que chaque site te reconnaît.
+3. Va sur `brave://extensions`, active le **Mode développeur**, choisis **Charger l’extension non empaquetée** et sélectionne le dossier contenant `manifest.json`. Sous Chrome, utilise `chrome://extensions`. Il faut une version pour ordinateur basée sur Chromium 120 ou plus récent.
+4. Vérifie que l’identifiant affiché est `mfplalllalianakpnkdcalfaiidniilc`. Recharge la page Néora pour activer les commandes intégrées.
+5. Ouvre le menu des extensions, sélectionne **Passerelle Néora** et épingle-la pour retrouver rapidement ses commandes. Vérifie le résultat de chaque source dans le panneau.
 
-## Importer une source
+## Au quotidien
 
-Dans Atlas, demande la lecture de BodyOS, STI3D ou Folio. Une petite fenêtre de l’extension indique la source, le contenu demandé et la destination. Vérifie les deux adresses puis clique sur **Autoriser cette lecture**. Chaque opération exige une nouvelle confirmation. Refuser, fermer la fenêtre ou attendre 25 secondes annule la demande.
+- **Synchroniser maintenant** demande une lecture des trois sources. Plusieurs demandes simultanées partagent le même cycle.
+- **Pause** suspend les lectures automatiques et le bouton de synchronisation. Cette préférence reste en vigueur après redémarrage. Une requête déjà transmise peut finir. **Reprendre** lance un nouveau cycle immédiatement.
+- Le panneau affiche les derniers états, les dates et les nombres d’éléments. **Ouvrir** permet de se reconnecter manuellement à la source correspondante.
+- L’import ponctuel depuis Néora reste possible en ouvrant l’onglet source. Chaque demande ponctuelle affiche une fenêtre de confirmation distincte. La fermer ou attendre 25 secondes annule cette demande.
 
-| Source | Données transmises à Atlas |
-| --- | --- |
-| [BodyOS](https://demo-body.demo.example/) | Export personnel JSON de `/api/bodyos?export=json`. Il peut contenir des données de santé. |
-| [STI3D](https://sti3d.demo.example/) | Métadonnées de la collection, des bobines, des impressions et du journal provenant de `/api/vault`. Les fichiers, photos, miniatures, réglages et données de l’imprimante sont exclus avant le transfert. |
-| [Folio](https://folio-inventaire.demo.example/) | Inventaire contenu dans `/inventory.js`. L’extension extrait uniquement le JSON affecté à `window.FOLIO_DATA`, sans exécuter le fichier. |
+Les onglets peuvent rester fermés tant que Brave permet les requêtes avec les sessions existantes. Si une session est expirée, si une redirection est requise ou si Brave bloque la session en arrière-plan, ouvre manuellement le site concerné et Néora, connecte-toi puis relance **Synchroniser maintenant**. L’extension essaie alors de passer par les onglets déjà ouverts. Elle ne modifie aucun réglage de confidentialité et n’ouvre aucun site automatiquement.
 
-L’extension vise uniquement ces trois origines et la page Atlas ci-dessus. Elle utilise la session existante pour une requête GET de même origine dans l’onglet source. Elle n’accède ni aux cookies ni aux mots de passe et ne conserve aucune copie des données. Elle ne modifie aucun site source. Les réponses sont remises à la page Atlas, où elles peuvent être lues par les scripts de cette page. La conservation des données après import dépend d’Atlas. N’autorise la lecture que si tu fais confiance à la page ouverte.
+Le navigateur doit être ouvert dans le bon profil, hors navigation privée. La mise en veille, la fermeture du navigateur ou une coupure réseau peuvent retarder une mise à jour. Un export source de plus de 24 Mio est refusé. Un échec sur un site n’empêche pas les autres sources de se synchroniser.
 
-## Si un import échoue
+## Ce qui circule
 
-- Utilise une fenêtre normale du même profil, laisse les deux onglets ouverts et vérifie que le site source est connecté. En présence de plusieurs onglets du même site, l’extension privilégie un onglet actif, puis le plus récemment consulté.
-- Vérifie les droits d’accès de l’extension sur les quatre domaines, puis recharge Atlas. Relance une seule lecture à la fois.
-- L’extension refuse les redirections, les formats inattendus et les réponses de plus de 24 Mio. Elle interrompt la requête réseau au bout de 15 secondes. Si une page de connexion apparaît, reconnecte-toi sur le site source avant de réessayer.
-- Pour retirer la passerelle, ouvre la page des extensions de ton navigateur, choisis **Supprimer** pour Passerelle Atlas, puis recharge Atlas. Cela ne supprime pas les données déjà importées dans Atlas.
+| Site | Lecture | Contenu envoyé à Néora |
+| --- | --- | --- |
+| BodyOS | `/api/bodyos?export=json` | L’export personnel JSON, susceptible d’inclure des informations de santé. |
+| STI3D | `/api/vault` | Les métadonnées des modèles, bobines, impressions et entrées du journal. Les fichiers, photos, miniatures, réglages et données de l’imprimante sont exclus avant transmission. |
+| Folio | `/inventory.js` | Le JSON de l’inventaire extrait de `window.FOLIO_DATA`. Le script source n’est jamais exécuté. |
 
-## Vérification hors ligne
+Les lectures utilisent les sessions de navigation normales. L’extension ne lit ni les cookies ni les mots de passe et ne demande aucune clé de connexion. Elle transmet le contenu filtré uniquement à Néora par `POST /api/atlas/sync`. Les données importées sont gérées par Néora. L’extension conserve localement l’état de pause et les résultats de synchronisation, sans copie des exports.
 
-Les tests utilisent des données fictives et des API de navigateur simulées. Depuis ce dossier, avec Node.js 22 ou plus récent, lance `node --test tests/offline.test.mjs`. Aucun paquet à installer. Les tests ne valident ni la connexion réelle aux sites ni le fonctionnement dans un navigateur installé.
+Pour désactiver ou supprimer la passerelle, utilise `brave://extensions` puis recharge Néora. La suppression de l’extension n’efface pas les imports déjà reçus par Néora.
+
+## Tests hors ligne
+
+Depuis le dossier de l’extension, lance `node --test tests/auto.test.mjs tests/offline.test.mjs` avec Node.js 22 ou plus récent. Les tests simulent les API du navigateur et les réponses des sites sans installer de paquet. Ils ne valident pas les sessions réelles de ton profil.
