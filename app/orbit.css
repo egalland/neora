@@ -1176,9 +1176,20 @@ td:first-child {
 @media (max-width: 730px) {
   :root {
     --gutter: 5vw;
+    /* Réserver la dernière ligne au badge de confidentialité de Sites. */
+    --nav-inset: calc(58px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(var(--nav-inset) + 77px);
   }
   .top {
     height: 67px;
+  }
+  .top::after {
+    content: "";
+    pointer-events: none;
+    position: fixed;
+    inset: auto 0 0;
+    height: calc(var(--nav-inset) + 90px);
+    background: linear-gradient(transparent, #080911eb 55%, #080911 92%);
   }
   .topInner {
     display: flex;
@@ -1192,7 +1203,7 @@ td:first-child {
   }
   .rail {
     position: fixed;
-    bottom: calc(12px + env(safe-area-inset-bottom));
+    bottom: var(--nav-inset);
     left: 50%;
     transform: translateX(-50%);
     width: min(94vw, 450px);
@@ -1219,7 +1230,10 @@ td:first-child {
     height: 18px;
   }
   .scene {
-    padding-bottom: 85px;
+    padding-bottom: calc(var(--nav-inset) + 77px);
+  }
+  .toast {
+    bottom: calc(var(--nav-inset) + 77px);
   }
   .universe {
     flex-direction: column;
@@ -1485,6 +1499,10 @@ td:first-child {
   .tools h2 {
     font-size: 1.15rem;
   }
+  .tools h2 small {
+    display: block;
+    margin: 3px 0 0;
+  }
   .syncline > div:nth-child(2) {
     width: 100%;
     flex: none;
@@ -1503,4 +1521,3 @@ td:first-child {
   }
 }
 .tools .bordered svg{display:block}.grid .row .site{border-radius:18px}.scene .search kbd{font-family:DM,sans-serif}.rail button:focus-visible{outline-offset:0} .topInner{max-width:1750px}.network{font-variant-numeric:tabular-nums}
-@media(max-width:730px){.toast{bottom:calc(88px + env(safe-area-inset-bottom))}}
